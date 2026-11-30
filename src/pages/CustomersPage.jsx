@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -26,27 +26,40 @@ export default function CustomersPage() {
   const [status, setStatus] = useState('all')
   const [sortKey, setSortKey] = useState('company')
   const [editing, setEditing] = useState(null)
+  const isInitialLoad = useRef(true);
+  const hasFetched = useRef(false);
+  const apiRef = useRef(api);
+  apiRef.current = api; 
 
-  async function load() {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get('/api/customers')
-      setRows(data)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+const load = useCallback(async () => {
+  if (isInitialLoad.current) {
+    setLoading(true);
   }
+  setError(null);
 
-  useEffect(() => {
-    load()
-  }, [api])
+  try {
+    const data = await apiRef.current.get('/api/customers');
+    setRows(data);
+    isInitialLoad.current = false;
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+}, []); 
 
-  const visible = rows
+useEffect(() => {
+  if (hasFetched.current) return;
+  hasFetched.current = true;
+
+  load();
+}, [load]);
+
+const visible = useMemo(() => {
+  return rows
     .filter((row) => status === 'all' || row.status === status)
-    .sort(SORTERS[sortKey])
+    .sort(SORTERS[sortKey]);
+}, [rows, status, sortKey]);
 
   return (
     <div className="page">
