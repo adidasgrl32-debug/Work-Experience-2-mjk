@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -19,34 +19,52 @@ const SORTERS = {
 }
 
 export default function CustomersPage() {
-  const { api } = useOutletContext()
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [status, setStatus] = useState('all')
-  const [sortKey, setSortKey] = useState('company')
-  const [editing, setEditing] = useState(null)
+  const { api } = useOutletContext(); 
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState('all');
+  const [sortKey, setSortKey] = useState('company');
+  const [editing, setEditing] = useState(null);
 
-  async function load() {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await api.get('/api/customers')
-      setRows(data)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   useEffect(() => {
-    load()
-  }, [api])
+    const controller = new AbortController();
 
-  const visible = rows
-    .filter((row) => status === 'all' || row.status === status)
-    .sort(SORTERS[sortKey])
+    async function fetchCustomers() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const data = await api.get('/api/customers', { signal: controller.signal });
+        setRows(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setError(err.message || 'Failed to load customers');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchCustomers();
+
+    return () => controller.abort();
+  }, [api]); 
+
+  const visible = useMemo(() => {
+    return rows
+      .filter((row) => status === 'all' || row.status === status)
+      .sort(SORTERS[sortKey]);
+  }, [rows, status, sortKey]);
+
+  function handleSaved(updatedCustomer) {
+  setRows((prevRows) =>
+    prevRows.map((row) => (row.id === updatedCustomer.id ? updatedCustomer : row))
+  )
+}
 
   return (
     <div className="page">
@@ -102,8 +120,7 @@ export default function CustomersPage() {
                   </td>
                   <td className="table__num">{formatNumber(row.seats)}</td>
                   <td>
-                    <Badge value={row.status} />
-                  </td>
+                    <Badge value={row.status}/></td>
                   <td>{formatDate(row.createdAt)}</td>
                   <td className="table__actions">
                     <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(row)}>
@@ -117,7 +134,7 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} />}
+  {editing && ( <PlanEditorDialog customer={editing} api={api} onSaved={handleSaved} onClose={() => setEditing(null)} /> )}
     </div>
   )
 }
