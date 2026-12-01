@@ -63,6 +63,12 @@ export default function CustomersPage() {
   if (loading) return <div>Loading customers...</div>;
   if (error) return <div>Error: {error}</div>;
 
+  function handleSaved(updatedCustomer) {
+  setRows((prevRows) =>
+    prevRows.map((row) => (row.id === updatedCustomer.id ? updatedCustomer : row))
+  )
+}
+
   return (
     <div className="page">
       <PageHeader
@@ -118,7 +124,6 @@ export default function CustomersPage() {
                   <td className="table__num">{formatNumber(row.seats)}</td>
                   <td>
                     <Badge value={row.status}/></td>
-                  <td>{row.plan || row.savedPlan || 'Free'}</td> 
                   <td>{formatDate(row.createdAt)}</td>
                   <td className="table__actions">
                     <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(row)}>
@@ -132,7 +137,14 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} />}
+      {editing && (
+        <PlanEditorDialog
+          customer={editing}
+          api={api}
+          onSaved={handleSaved}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
