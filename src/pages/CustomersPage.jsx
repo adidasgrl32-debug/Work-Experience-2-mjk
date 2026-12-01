@@ -24,7 +24,7 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [status, setStatus] = useState('all');
-  const [sortKey, setSortKey] = useState('name');
+  const [sortKey, setSortKey] = useState('company');
   const [editing, setEditing] = useState(null);
 
 
@@ -59,9 +59,6 @@ export default function CustomersPage() {
       .filter((row) => status === 'all' || row.status === status)
       .sort(SORTERS[sortKey]);
   }, [rows, status, sortKey]);
-
-  if (loading) return <div>Loading customers...</div>;
-  if (error) return <div>Error: {error}</div>;
 
   function handleSaved(updatedCustomer) {
   setRows((prevRows) =>
@@ -137,17 +134,9 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && (
-        <PlanEditorDialog
-          customer={editing}
-          api={api}
-          onSaved={handleSaved}
-          onClose={() => setEditing(null)}
-        />
-      )}
+  {editing && ( <PlanEditorDialog customer={editing} api={api} onSaved={handleSaved} onClose={() => setEditing(null)} /> )}
     </div>
   )
-}
 
 function SortableHeader({ label, value, current, onChange, align }) {
   const active = current === value
@@ -159,4 +148,5 @@ function SortableHeader({ label, value, current, onChange, align }) {
       </button>
     </th>
   )
+}
 }
