@@ -137,6 +137,7 @@ export default function CustomersPage() {
   {editing && ( <PlanEditorDialog customer={editing} api={api} onSaved={handleSaved} onClose={() => setEditing(null)} /> )}
     </div>
   )
+}
 
 function SortableHeader({ label, value, current, onChange, align }) {
   const active = current === value
@@ -148,5 +149,4 @@ function SortableHeader({ label, value, current, onChange, align }) {
       </button>
     </th>
   )
-}
 }
