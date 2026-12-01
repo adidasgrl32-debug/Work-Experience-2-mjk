@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useMemo } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -19,47 +19,49 @@ const SORTERS = {
 }
 
 export default function CustomersPage() {
-  const { api } = useOutletContext()
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [status, setStatus] = useState('all')
-  const [sortKey, setSortKey] = useState('company')
-  const [editing, setEditing] = useState(null)
-  const isInitialLoad = useRef(true);
-  const hasFetched = useRef(false);
-  const apiRef = useRef(api);
-  apiRef.current = api; 
+  const { api } = useOutletContext(); 
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState('all');
+  const [sortKey, setSortKey] = useState('name');
+  const [editing, setEditing] = useState(null);
 
-const load = useCallback(async () => {
-  if (isInitialLoad.current) {
-    setLoading(true);
-  }
-  setError(null);
 
-  try {
-    const data = await apiRef.current.get('/api/customers');
-    setRows(data);
-    isInitialLoad.current = false;
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setLoading(false);
-  }
-}, []); 
+  useEffect(() => {
+    const controller = new AbortController();
 
-useEffect(() => {
-  if (hasFetched.current) return;
-  hasFetched.current = true;
+    async function fetchCustomers() {
+      setLoading(true);
+      setError(null);
 
-  load();
-}, [load]);
+      try {
+        const data = await api.get('/api/customers', { signal: controller.signal });
+        setRows(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setError(err.message || 'Failed to load customers');
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
 
-const visible = useMemo(() => {
-  return rows
-    .filter((row) => status === 'all' || row.status === status)
-    .sort(SORTERS[sortKey]);
-}, [rows, status, sortKey]);
+    fetchCustomers();
+
+    return () => controller.abort();
+  }, [api]); 
+
+  const visible = useMemo(() => {
+    return rows
+      .filter((row) => status === 'all' || row.status === status)
+      .sort(SORTERS[sortKey]);
+  }, [rows, status, sortKey]);
+
+  if (loading) return <div>Loading customers...</div>;
+  if (error) return <div>Error: {error}</div>;
 
   return (
     <div className="page">
@@ -115,8 +117,8 @@ const visible = useMemo(() => {
                   </td>
                   <td className="table__num">{formatNumber(row.seats)}</td>
                   <td>
-                    <Badge value={row.status} />
-                  </td>
+                    <Badge value={row.status}/></td>
+                  <td>{row.plan || row.savedPlan || 'Free'}</td> 
                   <td>{formatDate(row.createdAt)}</td>
                   <td className="table__actions">
                     <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(row)}>
