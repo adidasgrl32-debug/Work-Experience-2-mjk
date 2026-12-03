@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import EventRow from './EventRow'
 import EmptyState from '../../components/EmptyState'
+import { TableSkeleton } from "../../components/Skeleton";
 import { EVENT_TYPES } from './eventTypes'
 
-const SEARCH_DELAY_MS = 200
+const SEARCH_DELAY_MS = 250
 
-export default function ActivityFeed({ events, compact}) {
+export default function ActivityFeed({ events = [], compact = false, loading = false }) {
   const [query, setQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
   const [type, setType] = useState('all')
 
-useEffect(() => {
+  useEffect(() => {
     const timer = setTimeout(() => setAppliedQuery(query), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
   }, [query])
@@ -29,7 +30,7 @@ useEffect(() => {
   }, [events, appliedQuery, type])
 
   return (
-    <div className={`feed ${compact ? 'feed--compact' : ''}`}>
+  <>
       <div className="filters">
         <input
           type="search"
@@ -47,7 +48,7 @@ useEffect(() => {
           >
             All
           </button>
-                {EVENT_TYPES.map((entry) => (
+          {EVENT_TYPES.map((entry) => (
             <button
               type="button"
               key={entry.type}
@@ -60,22 +61,29 @@ useEffect(() => {
         </div>
       </div>
 
-      <div className="feed__summary">
-        Showing {filtered.length} of {events.length}
+    <div className={`card feed ${compact ? 'feed--compact' : ''}`}>
+        {loading ? (
+          <TableSkeleton rows={12} columns={3} />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title="No matching events"
+            body={`Nothing in the last ${events.length} events matches your filters.`}
+          />
+        ) : (
+          <>
+            <div className="feed__summary">
+              {loading
+                ? 'Loading activity...'
+                : `Showing ${filtered.length} of ${events.length}`}
+            </div>
+            <ul className={`feed__list ${loading ? 'is-loading' : ''}`}>
+              {filtered.map((event) => (
+                <EventRow key={event.id} event={event} compact={compact} />
+              ))}
+            </ul>
+          </>
+        )}
       </div>
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No matching events"
-          body={`Nothing in the last ${events.length} events matches your filters.`}
-        />
-      ) : (
-        <ul className="feed__list">
-          {filtered.map((event) => (
-            <EventRow key={event.id} event={event} compact={compact} />
-          ))}
-        </ul>
-      )}
-    </div>
+    </>
   )
 }

@@ -52,7 +52,6 @@ function initialsFor(name) {
     .join('')
 }
 
-// Highlights the actor's name inside the message so it reads as "who did what".
 function splitMessage(message, actor) {
   const index = message.indexOf(actor)
   if (index !== 0) return [null, message]
@@ -63,6 +62,8 @@ function EventRow({ event, compact }) {
   const date = new Date(event.timestamp)
   const meta = describeType(event.type)
   const [actor, rest] = splitMessage(event.message, event.actor)
+
+  console.log('EventRow', { event, compact, date, meta, actor, rest })
 
   return (
     <li className={`event event--${event.type}`}>

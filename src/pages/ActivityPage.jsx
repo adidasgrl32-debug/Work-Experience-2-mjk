@@ -1,82 +1,80 @@
-import React, { useEffect, useState, useMemo } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import PageHeader from '../components/PageHeader'
-import { TableSkeleton } from '../components/Skeleton'
-import ActivityFeed from './activity/ActivityFeed'
-import { EVENT_TYPES } from './activity/eventTypes'
-import { formatNumber } from '../utils/format'
-
+import React, { useEffect, useState, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
+import PageHeader from "../components/PageHeader";
+import ActivityFeed from "./activity/ActivityFeed";
+import { EVENT_TYPES } from "./activity/eventTypes";
+import { formatNumber } from "../utils/format";
 
 export default function ActivityPage() {
-  const { api, account } = useOutletContext()
-  const [events, setEvents] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [density, setDensity] = useState('comfortable')
+  const { api, account } = useOutletContext();
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [density, setDensity] = useState("comfortable");
 
   useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    api.get('/api/activity').then((data) => {
-      if (cancelled) return
-      setEvents(data)
-      setLoading(false)
-    })
+    let cancelled = false;
+    setLoading(true);
+    api.get("/api/activity").then((data) => {
+      if (cancelled) return;
+      setEvents(data);
+      setLoading(false);
+    });
     return () => {
-      cancelled = true
-    }
-  }, [account])
+      cancelled = true;
+    };
+  }, [account]);
 
-  // Apply the search a beat after the last keystroke rather than on every one.
   const countsByType = useMemo(() => {
-  const counts = {}
+    const counts = {};
     for (const event of events) {
-      counts[event.type] = (counts[event.type] || 0) + 1
+      counts[event.type] = (counts[event.type] || 0) + 1;
     }
-    return counts
-  }, [events])
+    return counts;
+  }, [events]);
 
   return (
     <div className="page">
       <PageHeader
         title="Activity"
-        subtitle={loading ? 'Loading…' : `${formatNumber(events.length)} events in the last 90 days`}
+        subtitle={
+          loading
+            ? "Loading…"
+            : `${formatNumber(events.length)} events in the last 90 days`
+        }
         actions={
           <div className="segmented">
             <button
               type="button"
-              className={`segmented__option ${density === 'comfortable' ? 'is-active' : ''}`}
-              onClick={() => setDensity('comfortable')}
+              className={`segmented__option ${density === "comfortable" ? "is-active" : ""}`}
+              onClick={() => setDensity("comfortable")}
             >
               Comfortable
             </button>
             <button
               type="button"
-              className={`segmented__option ${density === 'compact' ? 'is-active' : ''}`}
-              onClick={() => setDensity('compact')}
+              className={`segmented__option ${density === "compact" ? "is-active" : ""}`}
+              onClick={() => setDensity("compact")}
             >
               Compact
             </button>
           </div>
         }
       />
-
       <div className="strip">
         {EVENT_TYPES.map((entry) => (
           <div className="strip__item" key={entry.type}>
-            <span className={`strip__dot strip__dot--${entry.type}`} aria-hidden="true" />
+            <span
+              className={`strip__dot strip__dot--${entry.type}`}
+              aria-hidden="true"
+            />
             <span className="strip__label">{entry.label}</span>
-            <span className="strip__value">{formatNumber(countsByType[entry.type] || 0)}</span>
+            <span className="strip__value">
+              {formatNumber(countsByType[entry.type] || 0)}
+            </span>
           </div>
         ))}
       </div>
-
-      <div className="card">
-        {loading ? (
-          <TableSkeleton rows={12} columns={3} />
-        ) : (
-          <ActivityFeed events={events} compact={density === 'compact'} />
-        )}
-      </div>
+      <ActivityFeed events={events} compact={density === "compact"} loading={loading}/>
     </div>
-  )
+  );
 }
