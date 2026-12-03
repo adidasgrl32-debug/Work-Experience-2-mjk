@@ -63,8 +63,6 @@ function EventRow({ event, compact }) {
   const meta = describeType(event.type)
   const [actor, rest] = splitMessage(event.message, event.actor)
 
-  console.log('EventRow', { event, compact, date, meta, actor, rest })
-
   return (
     <li className={`event event--${event.type}`}>
       <span className={`avatar ${compact ? 'avatar--xs' : 'avatar--sm'}`}>{initialsFor(event.actor)}</span>
